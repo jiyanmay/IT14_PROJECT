@@ -1,0 +1,9 @@
+services:
+  web:
+    image: jiyanmay/tiffany-pickleball:latest
+    container_name: tiffany-pickleball-app
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    restart: unless-stopped
