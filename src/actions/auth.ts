@@ -233,11 +233,19 @@ export async function signInWithOAuthAction(formData: FormData) {
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: providerValue,
-    options: {
-      redirectTo: callbackUrl.toString(),
-    },
-  });
+  provider: providerValue,
+  options: {
+    redirectTo: callbackUrl.toString(),
+    ...(providerValue === "google"
+      ? {
+          queryParams: {
+            prompt: "select_account",
+          },
+        }
+      : {}),
+  },
+});
+
 
   if (error || !data.url) {
     redirect(errorPath);

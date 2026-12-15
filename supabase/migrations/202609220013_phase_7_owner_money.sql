@@ -44,15 +44,7 @@ select
   customer.phone as customer_phone,
   booking.starts_at as schedule_start,
   booking.ends_at as schedule_end,
-  coalesce(
-    (
-      select string_agg(court.name, ', ' order by court.id)
-      from public.open_play_session_courts allocation
-      join public.courts court on court.id = allocation.court_id
-      where allocation.session_id = session.id
-    ),
-    court.name
-  ) as court_names,
+  court.name as court_names,
   signup.status as reservation_status
 from public.payments payment
 join public.open_play_signups signup

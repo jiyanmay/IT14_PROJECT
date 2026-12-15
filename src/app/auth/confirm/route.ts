@@ -1,3 +1,4 @@
+
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 
@@ -12,15 +13,11 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const flow = searchParams.get("flow");
-  const oauthProvider = searchParams.get("provider");
-  const oauthAuthPage =
-    searchParams.get("authPage") === "sign-up" ? "/sign-up" : "/sign-in";
   const next = safeRedirectPath(searchParams.get("next"));
+
   const supabase = await createClient();
   let verified = false;
 
-  // Supabase's default SSR flow redirects back with a PKCE code. Token-hash
-  // links remain supported for projects with customized email templates.
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(
       code,
@@ -39,44 +36,22 @@ export async function GET(request: NextRequest) {
 
   if (verified) {
     if (flow === "oauth") {
-      const { data: isAdmin } = await supabase.rpc("is_admin");
+      const { data: isAdmin, error: adminError } =
+        await supabase.rpc("is_admin");
 
-      if (isAdmin) {
-        let conflictError = "owner-social-conflict";
-
-        // Supabase automatically links OAuth identities that share a verified
-        // email. Never let a customer-facing social login silently become an
-        // owner session when the social account uses the owner's email.
-        if (oauthProvider === "google" || oauthProvider === "facebook") {
-          const { data: identityData } =
-            await supabase.auth.getUserIdentities();
-          const identities = identityData?.identities ?? [];
-          const socialIdentity = identities.find(
-            (identity) => identity.provider === oauthProvider,
-          );
-
-          if (socialIdentity && identities.length > 1) {
-            const { error: unlinkError } =
-              await supabase.auth.unlinkIdentity(socialIdentity);
-
-            if (unlinkError) {
-              console.error(
-                "[auth/confirm] Could not unlink social identity from owner",
-                { provider: oauthProvider, message: unlinkError.message },
-              );
-            } else {
-              conflictError = "owner-social-unlinked";
-            }
-          }
-        }
-
+      if (adminError) {
+        console.error("[auth/confirm] Admin check failed:", adminError);
         await supabase.auth.signOut({ scope: "local" });
 
-        const conflictUrl = new URL(oauthAuthPage, request.url);
-        conflictUrl.searchParams.set("error", conflictError);
-        conflictUrl.searchParams.set("next", next);
+        return NextResponse.redirect(
+          new URL("/sign-in?error=oauth-failed", request.url),
+        );
+      }
 
-        return NextResponse.redirect(conflictUrl);
+      if (isAdmin) {
+        return NextResponse.redirect(
+          new URL("/owner/today", request.url),
+        );
       }
 
       const customerId = await ensureCustomerProfile();

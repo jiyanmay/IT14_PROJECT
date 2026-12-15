@@ -115,37 +115,46 @@ begin
 
     v_parent_updated := found;
   elsif v_payment.open_play_signup_id is not null then
-    select signup.reference, signup.customer_id, session.booking_id,
-           booking.starts_at, booking.ends_at, session.title
-    into v_reference, v_customer_id, v_notification_booking_id,
-         v_starts_at, v_ends_at, v_event_label
-    from public.open_play_signups signup
-    join public.open_play_sessions session on session.id = signup.session_id
-    join public.bookings booking on booking.id = session.booking_id
-    where signup.id = v_payment.open_play_signup_id
-    for update of signup;
+   select
+     signup.reference,
+     signup.customer_id,
+     session.booking_id,
+     booking.starts_at,
+     booking.ends_at,
+     session.title,
+     court.name
+   into
+     v_reference,
+     v_customer_id,
+     v_notification_booking_id,
+     v_starts_at,
+     v_ends_at,
+     v_event_label,
+     v_court_name
+   from public.open_play_signups signup
+   join public.open_play_sessions session
+     on session.id = signup.session_id
+   join public.bookings booking
+     on booking.id = session.booking_id
+   join public.courts court
+     on court.id = booking.court_id
+   where signup.id = v_payment.open_play_signup_id
+   for update of signup;
 
-    select pg_catalog.string_agg(court.name, ', ' order by court.id)
-    into v_court_name
-    from public.open_play_sessions session
-    join public.open_play_session_courts allocation
-      on allocation.session_id = session.id
-    join public.courts court on court.id = allocation.court_id
-    where session.booking_id = v_notification_booking_id;
+   if p_decision = 'approve' then
+     update public.open_play_signups
+     set status = 'confirmed', hold_expires_at = null
+     where id = v_payment.open_play_signup_id
+       and status = 'pending';
+   else
+     update public.open_play_signups
+     set status = 'cancelled', hold_expires_at = null
+     where id = v_payment.open_play_signup_id
+       and status in ('pending', 'cancelled');
+   end if;
 
-    v_court_name := coalesce(v_court_name, 'Open play courts');
+   v_parent_updated := found;
 
-    if p_decision = 'approve' then
-      update public.open_play_signups
-      set status = 'confirmed', hold_expires_at = null
-      where id = v_payment.open_play_signup_id
-        and status = 'pending';
-    else
-      update public.open_play_signups
-      set status = 'cancelled', hold_expires_at = null
-      where id = v_payment.open_play_signup_id
-        and status in ('pending', 'cancelled');
-    end if;
 
     v_parent_updated := found;
   else

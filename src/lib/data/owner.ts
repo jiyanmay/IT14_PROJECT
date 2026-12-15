@@ -25,10 +25,6 @@ type OpenPlayRelation = {
   is_published: boolean;
 };
 
-type OpenPlayCourtRelation = {
-  open_play_sessions: OneOrMany<OpenPlayRelation>;
-};
-
 type SundayUnliRelation = {
   id: string;
   reference: string;
@@ -49,7 +45,13 @@ type BookingRow = {
   block_reason: string | null;
   customers: OneOrMany<CustomerRelation>;
   courts: OneOrMany<CourtRelation>;
-  open_play_session_courts?: OneOrMany<OpenPlayCourtRelation>;
+  open_play_sessions?: OneOrMany<{
+    id: string;
+    reference: string;
+    title: string;
+    price_per_player: number;
+    is_published: boolean;
+  }>;
   sunday_unli_sessions?: OneOrMany<SundayUnliRelation>;
   payments?: OneOrMany<{ id: string; status: string }>;
 };
@@ -316,7 +318,7 @@ export async function getOwnerTodayData() {
     supabase
       .from("bookings")
       .select(
-        "id, reference, court_id, starts_at, ends_at, kind, status, total_amount, paddle_count, block_reason, customers(full_name, phone, email), courts(name), open_play_session_courts(open_play_sessions(id, reference, title, price_per_player, is_published)), sunday_unli_sessions(id, reference, price_per_player, status), payments(id, status)",
+        "id, reference, court_id, starts_at, ends_at, kind, status, total_amount, paddle_count, block_reason, customers(full_name, phone, email), courts(name), open_play_sessions(id, reference, title, price_per_player, is_published), sunday_unli_sessions(id, reference, price_per_player, status), payments(id, status)",
       )
       .gte("starts_at", earliestOverlappingStart(bounds.startIso))
       .lt("starts_at", bounds.endIso)
@@ -339,9 +341,32 @@ export async function getOwnerTodayData() {
     paymentsResult,
   ];
 
-  if (requiredResults.some((result) => result.error)) {
-    throw new Error("The owner dashboard data could not be loaded.");
+
+const resultNames = [
+  "courts",
+  "business_settings",
+  "bookings",
+  "get_owner_collected_for_day",
+  "payments",
+];
+
+requiredResults.forEach((result, index) => {
+  if (result.error) {
+    console.error(
+      `[Owner Dashboard] ${resultNames[index]} failed:`,
+      {
+        message: result.error.message,
+        code: result.error.code,
+        details: result.error.details,
+        hint: result.error.hint,
+      }
+    );
   }
+});
+
+if (requiredResults.some((result) => result.error)) {
+  throw new Error("The owner dashboard data could not be loaded.");
+}
 
   const courts = (courtsResult.data ?? []) as Array<{
     id: number;
@@ -358,8 +383,7 @@ export async function getOwnerTodayData() {
   const timeline = bookingRows.map((booking) => {
     const customer = one(booking.customers);
     const court = one(booking.courts);
-    const openPlayCourt = one(booking.open_play_session_courts ?? null);
-    const openPlay = one(openPlayCourt?.open_play_sessions ?? null);
+    const openPlay = one(booking.open_play_sessions ?? null);
     const sundayUnli = one(booking.sunday_unli_sessions ?? null);
 
     return {
@@ -499,7 +523,7 @@ export async function getOwnerCalendarData(
     supabase
       .from("bookings")
       .select(
-        "id, reference, court_id, starts_at, ends_at, kind, status, total_amount, paddle_count, block_reason, customers(full_name, phone, email), courts(name), open_play_session_courts(open_play_sessions(id, reference, title, price_per_player, is_published)), sunday_unli_sessions(id, reference, price_per_player, status), payments(id, status)",
+        "id, reference, court_id, starts_at, ends_at, kind, status, total_amount, paddle_count, block_reason, customers(full_name, phone, email), courts(name), open_play_sessions(id, reference, title, price_per_player, is_published), sunday_unli_sessions(id, reference, price_per_player, status), payments(id, status)",
       )
       .gte("starts_at", earliestOverlappingStart(weekBounds.startIso))
       .lt("starts_at", weekEnd.startIso)
@@ -584,8 +608,7 @@ export async function getOwnerCalendarData(
     .map((booking) => {
       const customer = one(booking.customers);
       const court = one(booking.courts);
-      const openPlayCourt = one(booking.open_play_session_courts ?? null);
-      const openPlay = one(openPlayCourt?.open_play_sessions ?? null);
+      const openPlay = one(booking.open_play_sessions ?? null);
       const sundayUnli = one(booking.sunday_unli_sessions ?? null);
 
       return {

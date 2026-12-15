@@ -30,7 +30,11 @@ import {
 } from "@/lib/sunday-unli";
 
 export async function reviewPaymentAction(formData: FormData) {
+  console.log("[review-payment] ACTION STARTED");
+
   await requireOwner();
+
+  console.log("[review-payment] OWNER VERIFIED");
 
   const paymentId = String(formData.get("paymentId") ?? "");
   const decision = String(formData.get("decision") ?? "");
@@ -46,8 +50,15 @@ export async function reviewPaymentAction(formData: FormData) {
   });
 
   if (error) {
-    redirect("/owner/today?error=review-failed");
-  }
+  console.error("[review-payment] RPC failed:", {
+    code: error.code,
+    message: error.message,
+    details: error.details,
+    hint: error.hint,
+  });
+
+  redirect("/owner/today?error=review-failed");
+}
 
   const successParams = new URLSearchParams({
     reviewed: decision === "approve" ? "approved" : "rejected",
