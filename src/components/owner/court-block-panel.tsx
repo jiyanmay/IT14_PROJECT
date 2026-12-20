@@ -57,10 +57,9 @@ export function CourtBlockPanel({
     preview?.affectedBookings.filter((booking) => booking.needsReschedule) ??
     [];
   const cannotConfirm = Boolean(
-    preview?.error ||
-      preview?.specialConflicts.length ||
-      paidBookings.length ||
-      (hasAffectedBookings && !preview?.emailConfigured),
+  preview?.error ||
+    preview?.specialConflicts.length ||
+    paidBookings.length,
   );
 
   return (
@@ -274,12 +273,12 @@ export function CourtBlockPanel({
           ) : null}
 
           {hasAffectedBookings && !preview.emailConfigured ? (
-            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <p className="font-bold">Customer email is not configured.</p>
               <p className="mt-1">
-                Add RESEND_API_KEY and RESEND_FROM_EMAIL before cancelling
-                reservations. The final button stays disabled so customers are
-                not cancelled silently.
+                Court blocking can proceed, but email notifications cannot be
+                delivered until RESEND_API_KEY and RESEND_FROM_EMAIL are configured.
+                Please notify affected customers through another channel.
               </p>
             </div>
           ) : null}

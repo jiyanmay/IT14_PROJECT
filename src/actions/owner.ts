@@ -261,10 +261,6 @@ export async function createCourtBlockAction(formData: FormData) {
     redirect(blockPreviewPath(selection, "reschedule-paid-first"));
   }
 
-  if (currentIds.length > 0 && !preview.emailConfigured) {
-    redirect(blockPreviewPath(selection, "email-not-configured"));
-  }
-
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_court_block", {
     p_court_ids: selection.courtIds,
