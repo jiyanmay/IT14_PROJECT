@@ -1,6 +1,6 @@
 services:
   web:
-    image: jiyanmay/tiffany-pickleball:latest
+    image: tiffany-pickleball-local:latest
     container_name: tiffany-pickleball-app
     ports:
       - "3000:3000"
