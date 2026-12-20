@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
+  const redirectOrigin = process.env.SITE_URL || request.nextUrl.origin;
   const code = searchParams.get("code");
   const flowId = searchParams.get("sb_flow_id");
   const tokenHash = searchParams.get("token_hash");
@@ -44,20 +45,20 @@ export async function GET(request: NextRequest) {
         await supabase.auth.signOut({ scope: "local" });
 
         return NextResponse.redirect(
-          new URL("/sign-in?error=oauth-failed", request.url),
+          new URL("/sign-in?error=oauth-failed", redirectOrigin),
         );
       }
 
       if (isAdmin) {
         return NextResponse.redirect(
-          new URL("/owner/today", request.url),
+          new URL("/owner/today", redirectOrigin),
         );
       }
 
       const customerId = await ensureCustomerProfile();
 
       if (!customerId) {
-        const profileUrl = new URL("/complete-profile", request.url);
+        const profileUrl = new URL("/complete-profile", redirectOrigin);
         profileUrl.searchParams.set("next", next);
 
         return NextResponse.redirect(profileUrl);
@@ -67,11 +68,11 @@ export async function GET(request: NextRequest) {
       await ensureCustomerProfile();
     }
 
-    return NextResponse.redirect(new URL(next, request.url));
+    return NextResponse.redirect(new URL(next, redirectOrigin));
   }
 
   const error = flow === "oauth" ? "oauth-failed" : "confirmation-failed";
-  const signInUrl = new URL("/sign-in", request.url);
+  const signInUrl = new URL("/sign-in", redirectOrigin);
   signInUrl.searchParams.set("error", error);
   signInUrl.searchParams.set("next", next);
 
