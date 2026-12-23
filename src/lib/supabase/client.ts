@@ -9,6 +9,5 @@ export function createClient() {
     hasKey: Boolean(key),
     urlHost: url ? new URL(url).host : "MISSING",
   });
-
   return createBrowserClient(url!, key!);
 }
