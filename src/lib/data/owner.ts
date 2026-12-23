@@ -17,14 +17,6 @@ type CustomerRelation = {
 
 type CourtRelation = { name: string };
 
-type OpenPlayRelation = {
-  id: string;
-  reference: string;
-  title: string;
-  price_per_player: number;
-  is_published: boolean;
-};
-
 type SundayUnliRelation = {
   id: string;
   reference: string;
